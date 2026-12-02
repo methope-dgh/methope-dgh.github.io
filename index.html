@@ -749,16 +749,16 @@ f.addEventListener('submit',async e=>{
   if(v('em')&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('em'))){fm.textContent='Please check your email address.';return}
   sb.disabled=true;fm.textContent='Sending…';
   let ok=false;
-  let saved=false,mailed=false;
+  let saved=false,mailed=false,mailErr='';
   try{if(db){const r=await db.from('website_enquiries').insert({first_name:v('fn')||null,last_name:v('ln')||null,email:v('em')||null,organisation:v('org')||null,enquiry_type:v('ty')||null,message:v('msg'),submission_language:'en',user_agent:navigator.userAgent});saved=!r.error}}catch(err){saved=false}
   try{const nm=[v('fn'),v('ln')].filter(Boolean).join(' ')||'Website visitor';
     const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
       body:JSON.stringify({access_key:'d140ee04-931b-4db8-a8e9-8291fa8f1986',botcheck:'',subject:'Met_HOPE website enquiry: '+(v('ty')||'General'),from_name:'Met_HOPE website',
         name:nm,email:v('em')||undefined,replyto:v('em')||undefined,organisation:v('org')||'',enquiry_type:v('ty')||'',message:v('msg')})});
-    const j=await r.json();mailed=!!j.success}catch(err){mailed=false}
+    const j=await r.json();mailed=!!j.success;if(!mailed)mailErr=(j&&j.message)||('status '+r.status)}catch(err){mailed=false;mailErr=String(err&&err.message||err)}
   ok=saved||mailed;if(ok)lastSentAt=Date.now();
   sb.disabled=false;
-  if(ok){fm.textContent='Thank you, your enquiry has been received. We will reply within five working days.';f.reset()}
+  if(mailed){fm.textContent='Thank you, your enquiry has been received. We will reply within five working days.';f.reset()}else if(saved){fm.textContent='Thank you, your enquiry has been saved and we will reply within five working days. (Note for the Met_HOPE team: email step failed: '+mailErr+')';f.reset()}
   else{fm.textContent='Sorry, your enquiry could not be sent just now. Please email us at methope.dgh@gmail.com.'}
 });
 }
